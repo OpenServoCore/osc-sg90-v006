@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "osc-sg90-v006") (type "KiCad") (uri "${KIPRJMOD}/lib/osc-sg90-v006.pretty") (options "") (descr ""))
+)
