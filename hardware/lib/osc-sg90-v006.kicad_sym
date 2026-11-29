@@ -2,7 +2,7 @@
 	(version 20251024)
 	(generator "kicad_symbol_editor")
 	(generator_version "10.0")
-	(symbol "CH32V006F8U6"
+	(symbol "CH32V006F8U7"
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -18,7 +18,7 @@
 				)
 			)
 		)
-		(property "Value" "CH32V006F8U6"
+		(property "Value" "CH32V006F8U7"
 			(at 13.97 -20.32 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -61,7 +61,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C42431288"
+		(property "LCSC" "C55112440"
 			(at 0 -35.56 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -72,7 +72,7 @@
 				)
 			)
 		)
-		(symbol "CH32V006F8U6_0_1"
+		(symbol "CH32V006F8U7_0_1"
 			(rectangle
 				(start -19.05 19.05)
 				(end 19.05 -19.05)
@@ -121,7 +121,7 @@
 				)
 			)
 		)
-		(symbol "CH32V006F8U6_1_1"
+		(symbol "CH32V006F8U7_1_1"
 			(pin bidirectional line
 				(at -21.59 5.08 0)
 				(length 2.54)
