@@ -25,7 +25,7 @@ KiCad renders of Rev. 1A, front and back.
 1. Open `hardware/osc-sg90-v006.kicad_pro` in KiCad 10.
 2. Generate the BOM and placement files with the kicad-jlcpcb-tools plugin.
 3. Order from JLCPCB with Economic assembly, 4 layers, 1.6 mm, HASL and single boards (no V-cut panel). [docs/fabrication.md](docs/fabrication.md) has the full settings, one placement check to do after the upload, the quotes and two cheaper ways to order with hand soldering.
-4. Flash the board with a WCH-LinkE on the four pogo pads J4 on the back (`VSYS` / `GND` / `SWDIO` / `RST`). The probe powers the board through `VSYS`.
+4. Flash the board with [wlink](https://github.com/ch32-rs/wlink) (`wlink flash <image>`) and a WCH-LinkE on the four pogo pads J4 on the back (`VSYS` / `GND` / `SWDIO` / `RST`). The probe powers the board through `VSYS`.
 5. Open the servo.
 6. Unsolder the factory PCB.
 7. Fit this board in its place. Solder the motor tabs to J2, the pot wires to J3 and the servo cable to J1.
