@@ -14,7 +14,7 @@ KiCad renders of Rev. 1A, front and back.
 
 ## Highlights
 
-- 13 x 10 mm, with every part on the front. JLCPCB assembles it in one pass for about $8 a board in a batch of five.
+- 13 x 10 mm, with every part on the front, so JLCPCB assembles it in one pass.
 - CH32V006 (RISC-V, 48 MHz) and a DRV8837 H-bridge, 1.8 A peak.
 - Motor current in both directions at about 1 mA resolution. Also both motor terminal voltages, the supply and an onboard NTC.
 - Runs on 2S Li-ion (up to 8.4 V) over the three-wire servo cable. The cable chains from servo to servo.
