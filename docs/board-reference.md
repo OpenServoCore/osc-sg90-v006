@@ -72,7 +72,7 @@ The pads are plated through. Thus the cable can be soldered from either side, an
 |---|---|---|
 |1|`GND`||
 |2|`VSYS`|2S Li-ion, up to 8.4 V|
-|3|`DATA`|Half-duplex UART, osc-native protocol|
+|3|`DATA`|Half-duplex UART, OSC protocol|
 
 ### Motor - J2 (2 plated through-hole pads, 2.0 mm pitch, left edge)
 
