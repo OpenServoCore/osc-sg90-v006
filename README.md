@@ -4,7 +4,7 @@
 
 A KiCad swap board that replaces the controller PCB inside an SG90 or MG90 hobby servo and turns it into an [OpenServoCore](https://github.com/OpenServoCore) smart servo.
 
-A stock hobby servo takes a PWM pulse and reports nothing back. This 13 x 10 mm board fits in the servo case in place of the factory PCB. It keeps the servo's motor and potentiometer, and adds a CH32V006 RISC-V microcontroller, an H-bridge and a sense chain. The signal wire of the servo cable becomes a half-duplex serial bus. Over this bus the servo takes commands from a host, such as the [osc-host-ch32](https://github.com/OpenServoCore/osc-host-ch32) USB adapter. It reports its position, motor current, voltages and temperature back to the host in the [OSC protocol](https://github.com/OpenServoCore/osc-protocol/blob/main/docs/specification.md). This repository holds the board's KiCad project. The board's firmware crate is meant to go in a `firmware/` folder, and this repository does not have that folder yet. [hardware/CHANGELOG.md](hardware/CHANGELOG.md) gives the state of each revision.
+A stock hobby servo takes a PWM pulse and reports nothing back. This 13 x 10 mm board fits in the servo case in place of the factory PCB. It keeps the servo's motor and potentiometer, and adds a CH32V006 RISC-V microcontroller, an H-bridge and a sense chain. The signal wire of the servo cable becomes a half-duplex serial bus. Over this bus the servo takes commands from a host, such as the [osc-host-ch32](https://github.com/OpenServoCore/osc-host-ch32) USB adapter. It reports its position, motor current, voltages and temperature back to the host in the [OSC protocol](https://github.com/OpenServoCore/osc-protocol/blob/main/docs/specification.md). This repository holds the board's KiCad project. The board's firmware images are built and released from [osc-servo-firmware](https://github.com/OpenServoCore/osc-servo-firmware), from the board config `boards/osc-sg90-v006/1A.toml`. [hardware/CHANGELOG.md](hardware/CHANGELOG.md) gives the state of each revision.
 
 ![Front](hardware/docs/front.webp)
 
@@ -25,7 +25,7 @@ KiCad renders of Rev. 1A, front and back.
 1. Open `hardware/osc-sg90-v006.kicad_pro` in KiCad 10.
 2. Generate the BOM and placement files with the kicad-jlcpcb-tools plugin.
 3. Order from JLCPCB with Economic assembly, 4 layers, 1.6 mm, HASL and single boards (no V-cut panel). [docs/fabrication.md](docs/fabrication.md) has the full settings, one placement check to do after the upload, the quotes and two cheaper ways to order with hand soldering.
-4. Flash the board with [wlink](https://github.com/ch32-rs/wlink) (`wlink flash <image>`) and a WCH-LinkE on the four pogo pads J4 on the back (`VSYS` / `GND` / `SWDIO` / `RST`). The probe powers the board through `VSYS`.
+4. Flash the board with [wlink](https://github.com/ch32-rs/wlink) and a WCH-LinkE on the four pogo pads J4 on the back (`VSYS` / `GND` / `SWDIO` / `RST`). The probe powers the board through `VSYS`. The images are in the board's zip of an [osc-servo-firmware](https://github.com/OpenServoCore/osc-servo-firmware) release, `osc-sg90-v006-1A-firmware-<version>.zip`. The bootloader goes into system flash (`wlink flash --address 0x1FFF0000 boot.bin`), the app to `0x08000000` (`wlink flash --address 0x08000000 app.bin`).
 5. Open the servo.
 6. Unsolder the factory PCB.
 7. Fit this board in its place. Solder the motor tabs to J2, the pot wires to J3 and the servo cable to J1.
@@ -40,13 +40,14 @@ KiCad renders of Rev. 1A, front and back.
 
 **Calibration per board.** The 3.3 V regulator is picked for size and is +/-2 %. It is also the ADC reference, so `+3V3` should be measured on each board. The current-sense network uses 1 % parts. Thus the zero-current output differs by up to about +/-0.25 V from board to board, and firmware has to measure it at boot. The sense range is about -1.32 A to +2.56 A, which is enough for an MG90 stall.
 
-**Pins differ from the dev board.** The motor PWM channels, the ADC inputs and the op-amp inputs are on other pins than on the OSC Dev V006. Firmware for the dev board therefore needs this board's pin map. [docs/board-reference.md](docs/board-reference.md#mcu-pinout) has the pinout.
+**Pins differ from the dev board.** The motor PWM channels, the ADC inputs and the op-amp inputs are on other pins than on the OSC Dev V006, and the board has no STAT lamp. Its board config in osc-servo-firmware states this board's pin map, so its images are built for it. [docs/board-reference.md](docs/board-reference.md#mcu-pinout) has the pinout.
 
 ## Further reading
 
 - [docs/board-reference.md](docs/board-reference.md) - parts, MCU pinout, connectors, design targets, reference designators and the fit in the case.
 - [docs/fabrication.md](docs/fabrication.md) - board options, assembly files and three ways to order, with JLCPCB quotes.
 - [hardware/CHANGELOG.md](hardware/CHANGELOG.md) - the board revisions and their state.
+- [osc-servo-firmware](https://github.com/OpenServoCore/osc-servo-firmware) - the board config, the firmware build and the firmware releases.
 - [osc-dev-v006](https://github.com/OpenServoCore/osc-dev-v006) - the development board with the same sense chain.
 - [osc-protocol](https://github.com/OpenServoCore/osc-protocol) - the bus protocol.
 - [osc-host-ch32](https://github.com/OpenServoCore/osc-host-ch32) - the USB adapter for the bus.
@@ -72,6 +73,10 @@ Then check the new part:
 - The symbol has an `LCSC` property with the part number. easyeda2kicad writes it as `LCSC Part`, so rename it.
 - Every pin has a type. Supply and ground pins are power_in, signal pins are input or output, and connector pins are passive. No pin is `unspecified`.
 - The 3D model shows correctly in the KiCad 3D viewer.
+
+### Releases
+
+A `rev-<revision>` tag, such as `rev-1A`, releases the fabrication outputs of that revision. The release workflow checks the board with ERC and DRC and builds the Gerbers, the drill files, the BOM, the placement file and the schematic PDF with kicad-cli. The tag's revision must have a section in [hardware/CHANGELOG.md](hardware/CHANGELOG.md).
 
 ## License
 

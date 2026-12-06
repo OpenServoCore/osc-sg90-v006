@@ -1,0 +1,91 @@
+name: Release
+
+# A `rev-<revision>` tag (`rev-3A`) builds the fabrication outputs of that
+# board revision with kicad-cli and attaches them to a GitHub release as one
+# zip: the Gerbers and drill files, the BOM, the placement file, the
+# schematic PDF and the hardware changelog. ERC and DRC errors stop it. A
+# manual run, or a pull request that changes this workflow, builds the same
+# zip for the newest revision in hardware/CHANGELOG.md as a workflow
+# artifact and publishes nothing. The board's firmware images are released
+# from osc-servo-firmware.
+on:
+  push:
+    tags: ["rev-*"]
+  pull_request:
+    paths: [".github/workflows/release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  BOARD: osc-sg90-v006
+
+jobs:
+  fab:
+    name: build and release the fabrication outputs
+    # The KiCad 10 PPA builds for 24.04; a newer image falls back to the
+    # distro's KiCad 9, which cannot read these files.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install KiCad 10
+        run: |
+          sudo add-apt-repository --yes ppa:kicad/kicad-10.0-releases
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends kicad
+          kicad-cli version | grep -q '^10\.'
+      - name: Read the board revision
+        id: rev
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            rev=${GITHUB_REF_NAME#rev-}
+          else
+            rev=$(sed -n 's/^## Rev \([0-9][A-Z]\).*/\1/p' hardware/CHANGELOG.md | head -1)
+          fi
+          if ! grep -q "^## Rev $rev\b" hardware/CHANGELOG.md; then
+            echo "hardware/CHANGELOG.md has no Rev $rev section" >&2
+            exit 1
+          fi
+          echo "rev=$rev" >> "$GITHUB_OUTPUT"
+      - name: Check, plot and package
+        id: zip
+        env:
+          REV: ${{ steps.rev.outputs.rev }}
+        run: |
+          name=$BOARD-$REV-fab
+          stage=$RUNNER_TEMP/$name
+          mkdir -p "$stage/gerbers"
+          kicad-cli sch erc --severity-error --exit-code-violations \
+            -o "$RUNNER_TEMP/erc.rpt" "hardware/$BOARD.kicad_sch"
+          kicad-cli pcb drc --severity-error --exit-code-violations \
+            -o "$RUNNER_TEMP/drc.rpt" "hardware/$BOARD.kicad_pcb"
+          kicad-cli pcb export gerbers --board-plot-params \
+            -o "$stage/gerbers/" "hardware/$BOARD.kicad_pcb"
+          kicad-cli pcb export drill --format excellon --excellon-separate-th \
+            -o "$stage/gerbers/" "hardware/$BOARD.kicad_pcb"
+          kicad-cli sch export bom --exclude-dnp \
+            --fields 'Value,Reference,Footprint,LCSC' --labels 'Comment,Designator,Footprint,LCSC' \
+            --group-by 'Value,Footprint,LCSC' --ref-range-delimiter '' \
+            -o "$stage/$BOARD-$REV-bom.csv" "hardware/$BOARD.kicad_sch"
+          kicad-cli pcb export pos --format csv --units mm --side both --exclude-dnp \
+            -o "$stage/$BOARD-$REV-placement.csv" "hardware/$BOARD.kicad_pcb"
+          kicad-cli sch export pdf -o "$stage/$BOARD-$REV-schematic.pdf" "hardware/$BOARD.kicad_sch"
+          cp hardware/CHANGELOG.md "$stage"/
+          (cd "$stage/gerbers" && zip -qr "../$BOARD-$REV-gerbers.zip" .)
+          rm -r "$stage/gerbers"
+          (cd "$RUNNER_TEMP" && zip -qr "$name.zip" "$name")
+          echo "path=$RUNNER_TEMP/$name.zip" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BOARD }}-${{ steps.rev.outputs.rev }}-fab
+          path: ${{ steps.zip.outputs.path }}
+      - name: Publish the GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REV: ${{ steps.rev.outputs.rev }}
+        run: |
+          notes=$(awk -v h="## Rev $REV" 'index($0, h) == 1 {p = 1; next} /^## / {p = 0} p' hardware/CHANGELOG.md)
+          gh release create "$GITHUB_REF_NAME" "${{ steps.zip.outputs.path }}" \
+            --title "$BOARD Rev. $REV" --notes "$notes"
